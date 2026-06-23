@@ -1,0 +1,58 @@
+# Security rules for the Background Remover application
+# Place this file in the project root (alongside remove-bg.html)
+
+# ─── Prevent directory listing ───
+Options -Indexes
+
+# ─── Prevent access to sensitive files ───
+<FilesMatch "\.(py|log|json)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# ─── Block access to config.php directly ───
+<Files "config.php">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</Files>
+
+# ─── Block access to logs directory ───
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^logs/ - [F,L]
+</IfModule>
+
+# ─── Upload size limit (20 MB) ───
+<IfModule mod_php.c>
+    php_value upload_max_filesize 20M
+    php_value post_max_size 25M
+    php_value max_execution_time 120
+    php_value max_input_time 120
+    php_value memory_limit 256M
+</IfModule>
+
+# ─── Prevent script execution in uploads/output ───
+<IfModule mod_rewrite.c>
+    RewriteRule ^uploads/.*\.(php|phtml|php3|php4|php5|pl|cgi|py|sh|bash)$ - [F,L]
+    RewriteRule ^output/.*\.(php|phtml|php3|php4|php5|pl|cgi|py|sh|bash)$ - [F,L]
+</IfModule>
+
+# ─── MIME type sniffing protection ───
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+</IfModule>
+
+# ─── Serve images with correct headers ───
+<IfModule mod_headers.c>
+    <FilesMatch "\.(jpg|jpeg|png|webp|gif)$">
+        Header set Cache-Control "public, max-age=86400"
+    </FilesMatch>
+</IfModule>
